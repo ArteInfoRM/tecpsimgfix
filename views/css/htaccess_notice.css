@@ -1,0 +1,33 @@
+/*
+ * Copyright since 2026 Tecnoacquisti.com
+ *
+ * @author    Tecnoacquisti.com <helpdesk@tecnoacquisti.com>
+ * @copyright 2026 Tecnoacquisti.com
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License version 3.0
+ */
+
+.tecpsimgfix-htaccess-notice {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+}
+
+.tecpsimgfix-htaccess-notice-message {
+    flex: 1 1 auto;
+}
+
+.tecpsimgfix-htaccess-notice-form {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+@media (max-width: 575px) {
+    .tecpsimgfix-htaccess-notice {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .tecpsimgfix-htaccess-notice-form {
+        margin-left: 0;
+    }
+}

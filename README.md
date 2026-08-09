@@ -18,6 +18,7 @@ The module saves the original file before its first change. It writes no server-
 - A backup of the original file is stored in PrestaShop configuration until it is restored or the module is uninstalled.
 - If another process changes `/img/.htaccess`, this module stops and does not overwrite it.
 - The **Restore original file** action and uninstall restore the original content only when the current file still matches the policy managed by this module.
+- When the policy is missing or changed, a warning is shown only on the back-office Dashboard and Modules pages. Its **Repair file** button is aligned to the right and uses a protected back-office request to reapply the managed policy.
 
 ## Compatibility
 

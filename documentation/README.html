@@ -129,6 +129,7 @@
 <li>A backup of the original file is stored in PrestaShop configuration until it is restored or the module is uninstalled.</li>
 <li>If another process changes <code>/img/.htaccess</code>, this module stops and does not overwrite it.</li>
 <li>The <strong>Restore original file</strong> action and uninstall restore the original content only when the current file still matches the policy managed by this module.</li>
+<li>When the policy is missing or changed, a warning is shown only on the back-office Dashboard and Modules pages. Its <strong>Repair file</strong> button is aligned to the right and uses a protected back-office request to reapply the managed policy.</li>
 </ul>
 <h2>Compatibility</h2>
 <p>The module uses the legacy PrestaShop module APIs, so it is compatible with PrestaShop 1.7 through 9. Apache must allow <code>.htaccess</code> overrides for the image directory for the policy to have an effect.</p>
