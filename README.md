@@ -4,6 +4,12 @@ Plesk Image .htaccess Fix is a Tecnoacquisti.com® module for PrestaShop 1.7, 8,
 
 It replaces only `<PrestaShop root>/img/.htaccess` with an Apache 2.2 and 2.4 compatible policy that disables PHP execution, allows static image assets, disables directory listings, and uses `Require all granted` on Apache 2.4 to avoid `AH01630` entries that Plesk Fail2Ban can treat as failed requests.
 
+Apache 2.4 allows missing asset paths to return 404 and denies existing files outside the static extension allowlist. Allowed images, videos and PDFs use the static handler. With Apache headers enabled, SVG downloads carry a script-blocking Content Security Policy, attachment disposition and the nosniff header. Plesk installations that serve static files directly through nginx or a CDN require equivalent rules there for public requests.
+
+A nested Apache policy can explicitly authorize additional files. For example, tec_theme authorizes its generated stylesheet and font files in its own font directory.
+
+Upgrades from 1.0.0 through 1.0.2 replace the exact old managed file when an original backup exists. External edits and intentionally restored files are preserved.
+
 ## Installation
 
 1. Install the module from the PrestaShop back office.

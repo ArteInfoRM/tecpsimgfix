@@ -12,7 +12,7 @@
  * @author    Tecnoacquisti.com <helpdesk@tecnoacquisti.com>
  * @copyright 2026 Tecnoacquisti.com
  * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License version 3.0
- * @version   1.0.1
+ * @version   1.0.3
  */
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -58,7 +58,7 @@ class Tecpsimgfix extends Module
     {
         $this->name = 'tecpsimgfix';
         $this->tab = 'administration';
-        $this->version = '1.0.1';
+        $this->version = '1.0.3';
         $this->author = 'Tecnoacquisti.com';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -85,6 +85,32 @@ class Tecpsimgfix extends Module
             && $this->registerHook('actionAdminControllerInitBefore')
             && $this->registerHook('displayBackOfficeHeader')
             && $this->applyFix();
+    }
+
+    /**
+     * Replace only the exact policy installed by earlier module versions.
+     * A restored or externally edited file remains under merchant control.
+     */
+    public function upgradeImagePolicy()
+    {
+        if (!$this->hasBackup()) {
+            return true;
+        }
+
+        $path = $this->getImageHtaccessPath();
+        $content = $this->readFile($path);
+        if ($content === false && file_exists($path)) {
+            return false;
+        }
+        $previousPolicies = [
+            'eafa5536686c0d47ce5c3024788149bb9117300574afbbeb08672e312c90d615', // 1.0.0 and 1.0.1
+            '1b30557e3c751f684c0dc9d5635ab4cbbab960ed18f850b892dcbadb5206ef55', // 1.0.2
+        ];
+        if ($content === false || !in_array(hash('sha256', $content), $previousPolicies, true)) {
+            return true;
+        }
+
+        return $this->writeFileAtomically($path, $this->getManagedContent());
     }
 
     /**
@@ -454,8 +480,11 @@ class Tecpsimgfix extends Module
             return false;
         }
 
-        if ($mode !== false) {
-            @chmod($temporaryPath, $mode & 0777);
+        // Apache may read .htaccess as a different user from the PHP-FPM pool.
+        if (!@chmod($temporaryPath, $mode === false ? 0644 : ($mode & 0777))) {
+            @unlink($temporaryPath);
+
+            return false;
         }
 
         if (!@rename($temporaryPath, $path)) {
@@ -514,9 +543,8 @@ class Tecpsimgfix extends Module
     private function getManagedContent()
     {
         return <<<'HTACCESS'
-# ps_imgfix -- Fix AH01630 / Fail2Ban false positives
-# Managed by: /opt/fail2ban-client/fix_ps_htaccess.sh
-# Do not edit manually
+# Managed by tecpsimgfix for Plesk and Fail2Ban.
+Options -Indexes -ExecCGI
 
 <IfModule mod_php.c>
     php_flag engine off
@@ -528,24 +556,33 @@ class Tecpsimgfix extends Module
     php_flag engine off
 </IfModule>
 
-# Apache 2.2
+# Permit directory traversal so missing static paths reach the normal 404 handler.
+<IfModule mod_authz_core.c>
+    Require expr "! -f '%{REQUEST_FILENAME}'"
+    <FilesMatch "(?i)\.(?:jpe?g|gif|png|bmp|tiff|svg|webp|avif|pdf|ico|mov|mpeg|mp4|avi|mpg|wma|flv|webm)$">
+        Require all granted
+    </FilesMatch>
+</IfModule>
+
 <IfModule !mod_authz_core.c>
     Order deny,allow
     Deny from all
-    <Files ~ "(?i)^.*\.(jpg|jpeg|gif|png|bmp|tiff|svg|webp|avif|pdf|ico)$">
+    <FilesMatch "(?i)\.(?:jpe?g|gif|png|bmp|tiff|svg|webp|avif|pdf|ico|mov|mpeg|mp4|avi|mpg|wma|flv|webm)$">
         Allow from all
-    </Files>
+    </FilesMatch>
 </IfModule>
 
-# Apache 2.4 -- Require all granted prevents AH01630 for non-existent directories
-<IfModule mod_authz_core.c>
-    Require all granted
-    <Files ~ "(?i)^.*\.(jpg|jpeg|gif|png|bmp|tiff|svg|webp|avif|pdf|ico)$">
-        Require all granted
-    </Files>
-</IfModule>
+<FilesMatch "(?i)\.(?:jpe?g|gif|png|bmp|tiff|svg|webp|avif|pdf|ico|mov|mpeg|mp4|avi|mpg|wma|flv|webm)$">
+    SetHandler default-handler
+</FilesMatch>
 
-Options -Indexes
+<IfModule mod_headers.c>
+    <FilesMatch "(?i)\.svg$">
+        Header set Content-Security-Policy "script-src 'none'"
+        Header set Content-Disposition "attachment"
+        Header set X-Content-Type-Options "nosniff"
+    </FilesMatch>
+</IfModule>
 HTACCESS;
     }
 }
